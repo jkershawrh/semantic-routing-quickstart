@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: semantic-router-config
+data:
+  routes.yaml: |
+{{ .Values.router.config | indent 4 }}

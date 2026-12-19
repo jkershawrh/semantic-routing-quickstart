@@ -1,0 +1,14 @@
+{{- if .Values.route.enabled }}
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: semantic-router
+spec:
+  to:
+    kind: Service
+    name: semantic-router
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+{{- end }}

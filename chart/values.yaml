@@ -1,0 +1,80 @@
+# Defaults render a valid chart. Backend URLs and keys are supplied at
+# deploy time from a Secret, never from values.
+
+replicaCount: 1
+
+image:
+  repository: semantic-router
+  tag: "1.0.0"
+  pullPolicy: IfNotPresent
+
+service:
+  port: 8080
+
+route:
+  enabled: true
+
+testModelAccess:
+  enabled: true
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: "2"
+    memory: 512Mi
+
+securityContext:
+  runAsNonRoot: true
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: ["ALL"]
+  seccompProfile:
+    type: RuntimeDefault
+
+# Each backend in src/routes.yaml reads <NAME>_BASE_URL and <NAME>_API_KEY
+# from the environment. Point this at a Secret that carries both per backend.
+backendSecret: semantic-router-backends
+
+router:
+  classifier: heuristic   # or http, with classifierUrl set below
+  classifierUrl: ""
+  config: |               # the whole routes.yaml policy, inlined
+    default:
+      model: small-model
+      base_url_env: SMALL_BASE_URL
+      api_key_env: SMALL_API_KEY
+    labels:
+      SIMPLE:
+        model: small-model
+        base_url_env: SMALL_BASE_URL
+        api_key_env: SMALL_API_KEY
+      MEDIUM:
+        model: general-model
+        base_url_env: GENERAL_BASE_URL
+        api_key_env: GENERAL_API_KEY
+      COMPLEX:
+        model: general-model
+        base_url_env: GENERAL_BASE_URL
+        api_key_env: GENERAL_API_KEY
+      REASONING:
+        model: thinking-model
+        base_url_env: THINKING_BASE_URL
+        api_key_env: THINKING_API_KEY
+      CODE:
+        model: coder-model
+        base_url_env: CODER_BASE_URL
+        api_key_env: CODER_API_KEY
+      VISION:
+        model: vision-model
+        base_url_env: VISION_BASE_URL
+        api_key_env: VISION_API_KEY
+      LONG:
+        model: wide-context-model
+        base_url_env: WIDE_BASE_URL
+        api_key_env: WIDE_API_KEY
+      XLONG:
+        model: widest-context-model
+        base_url_env: WIDEST_BASE_URL
+        api_key_env: WIDEST_API_KEY

@@ -1,0 +1,49 @@
+# Claim registry — public claims this repo may make, and their evidence
+#
+# A claim without evidence is marketing. Each entry names the file that proves
+# it, or is marked unverified and must not appear in the README.
+
+claims:
+  - claim: >
+      Four of the nine labels (VISION, CODE, LONG, XLONG) are decided
+      structurally, without any classifier.
+    evidence: tests/unit/test_router.py
+    state: verified
+
+  - claim: >
+      CODE detection matches code structure, not vocabulary, and is pinned by a
+      19-case corpus including the measured failure cases of a word-list
+      approach ("summarize this document" is not code; "fix the summary" is
+      not code).
+    evidence: tests/unit/test_router.py
+    state: verified
+
+  - claim: >
+      The router overwrites the client-supplied model, and the backend that
+      answered is observable on the response.
+    evidence: tests/integration/test_end_to_end.py
+    state: verified
+
+  - claim: >
+      No backend URL or credential appears in the policy file or the README.
+    evidence: tests/publication/test_readme.py
+    state: verified
+
+  - claim: >
+      The original pattern routes seven models on a single-node OpenShift lab
+      with a measured evidence trail.
+    evidence: https://github.com/jkershawrh/praxis-lab (spike/semantic-routing/)
+    state: verified-upstream
+
+  - claim: The heuristic classifier is accurate.
+    evidence: null
+    state: unverified
+    note: >
+      The built-in heuristic exists so the quickstart runs with zero
+      dependencies. Do not quote accuracy numbers for it. For production
+      semantics, point ROUTER_CLASSIFIER=http at a measured classifier.
+
+  - claim: Routing overhead is negligible.
+    evidence: null
+    state: unverified
+    note: Measure against tests/benchmark_rubric.yaml before claiming.

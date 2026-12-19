@@ -1,0 +1,51 @@
+# Validation matrix — every capability gates a stage
+# Stages: contracts (CDD) -> infra -> unit (TDD) -> integration (EDD)
+#         -> benchmarks (BDD) -> publication
+
+stages:
+  - stage: stage_0_contracts
+    description: The OpenAPI contract is loadable, honest about advisory model, and stamps routing headers
+    evidence:
+      - tests/contracts/test_openapi_compliance.py
+    state: green
+
+  - stage: stage_2_unit
+    description: >
+      The nine-label decision logic: VISION beats everything, the 19-case CODE
+      corpus and 12-case prose corpus pin code-shape detection, length gates
+      escalate SIMPLE/UNKNOWN only, the policy file carries env var names not
+      URLs, and forwarding rewrites model + injects credential.
+    evidence:
+      - tests/unit/test_router.py
+    state: green
+
+  - stage: stage_3_integration
+    description: >
+      Red/green without a cluster: the router in front of two in-process mock
+      backends routes one prompt per tier, rewrites the model, and stamps
+      X-Router-Label / X-Router-Model.
+    evidence:
+      - tests/integration/test_end_to_end.py
+    state: green
+
+  - stage: stage_5_publication
+    description: README documents the env contract, states limits, and contains no credentials or provider URLs
+    evidence:
+      - tests/publication/test_readme.py
+    state: green
+
+  - stage: stage_1_infra
+    description: Container build + Helm render (requires podman/helm; run in CI)
+    evidence:
+      - src/Containerfile
+      - chart/
+    state: ci-only
+
+  - stage: stage_4_benchmarks
+    description: >
+      Routing-overhead benchmark. Empty until a baseline is recorded against a
+      real backend; the router is a proxy, so its own latency must be measured
+      against the rubric before any throughput claim is made.
+    evidence:
+      - tests/benchmark_rubric.yaml
+    state: red

@@ -1,0 +1,86 @@
+openapi: 3.0.3
+info:
+  title: Semantic Router
+  version: 1.0.0
+  description: >
+    One OpenAI-compatible endpoint that routes each request to a backend model
+    chosen by the request's structure and semantics. The client sends a normal
+    chat-completions request; the `model` field it supplies is advisory only
+    and is overwritten by the router.
+paths:
+  /v1/chat/completions:
+    post:
+      summary: Create a chat completion, routed by content
+      parameters:
+        - in: header
+          name: X-Router-Label
+          description: The label the router decided (present on responses).
+          schema:
+            type: string
+        - in: header
+          name: X-Router-Model
+          description: The model that actually answered.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [messages]
+              properties:
+                model:
+                  type: string
+                  description: Advisory; overwritten by the router.
+                messages:
+                  type: array
+                  items:
+                    type: object
+                    required: [role, content]
+                    properties:
+                      role:
+                        type: string
+                      content:
+                        oneOf:
+                          - type: string
+                          - type: array
+                            description: Multipart content; an image part forces the VISION route.
+                max_tokens:
+                  type: integer
+      responses:
+        "200":
+          description: A normal chat completion from the routed backend.
+          headers:
+            X-Router-Label:
+              schema: {type: string}
+            X-Router-Model:
+              schema: {type: string}
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [model, choices]
+                properties:
+                  model:
+                    type: string
+                  choices:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        message:
+                          type: object
+                          properties:
+                            content:
+                              description: May be null on thinking models that exhaust max_tokens.
+        "502":
+          description: The selected backend failed.
+        "503":
+          description: The selected backend is not configured (missing base URL env).
+  /healthz:
+    get:
+      summary: Liveness and configuration summary
+      responses:
+        "200":
+          description: OK

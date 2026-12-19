@@ -1,0 +1,36 @@
+services:
+  router:
+    build:
+      context: .
+      dockerfile: src/Containerfile
+    ports:
+      - "8080:8080"
+    environment:
+      ROUTER_LISTEN: 0.0.0.0:8080
+      ROUTER_CONFIG: /app/routes.yaml
+      ROUTER_CLASSIFIER: heuristic
+      SMALL_BASE_URL: http://mock-small:8100
+      SMALL_API_KEY: local-mock-key
+      GENERAL_BASE_URL: http://mock-general:8100
+      GENERAL_API_KEY: local-mock-key
+    depends_on:
+      - mock-small
+      - mock-general
+
+  mock-small:
+    build:
+      context: .
+      dockerfile: src/Containerfile
+    entrypoint: ["python3", "-u", "/app/mock_backend.py"]
+    command: []
+    environment:
+      MOCK_LISTEN: 0.0.0.0:8100
+
+  mock-general:
+    build:
+      context: .
+      dockerfile: src/Containerfile
+    entrypoint: ["python3", "-u", "/app/mock_backend.py"]
+    command: []
+    environment:
+      MOCK_LISTEN: 0.0.0.0:8100

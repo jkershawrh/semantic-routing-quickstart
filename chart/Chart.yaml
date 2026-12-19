@@ -1,0 +1,9 @@
+apiVersion: v2
+name: semantic-router
+description: >
+  One OpenAI-compatible endpoint that routes each request to the backend model
+  its content calls for: structural labels (vision, code, length) plus
+  semantic labels (simple, medium, complex, reasoning).
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

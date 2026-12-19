@@ -1,0 +1,12 @@
+# Benchmark rubric — routing overhead must be measured, never asserted.
+#
+# The router is a proxy in the request path, so its own cost is the only
+# performance number this repo may publish. Empty until a baseline exists;
+# a claim of "negligible overhead" is not permitted without these rows filled.
+
+benchmark: semantic-router-overhead
+baseline: null  # date, hardware, backend, and method when recorded
+metrics: []
+policy: >
+  Record p50/p95/p99 of router-added latency per request (router total minus
+  backend total on the same request) before publishing any performance claim.

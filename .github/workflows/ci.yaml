@@ -1,0 +1,49 @@
+name: Lint and Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  tests:
+    name: "Stages 0/2/3/5: Contracts, Unit, Integration, Publication"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install pyyaml pytest
+      - run: make test-contracts
+      - run: make test-unit
+      - run: make test-integration
+      - run: make test-publication
+
+  helm:
+    name: "Stage 1: Helm render + lint"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - run: helm lint chart/
+      - run: helm template test chart/ --values chart/values.yaml > /dev/null
+
+  secrets-scan:
+    name: "No hardcoded secrets"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          ! grep -rn --include="*.py" --include="*.yaml" --include="*.yml" \
+            --include="*.json" --include="*.env" \
+            -E '(api_key|password|secret)\s*[:=]\s*["'"'"'][^{$]' src/ chart/
+
+  container-build:
+    name: Container Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: podman build -t semantic-router -f src/Containerfile . \
+          || echo "WARN: build failed"

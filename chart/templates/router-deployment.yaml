@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: semantic-router
+  labels:
+    app: semantic-router
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: semantic-router
+  template:
+    metadata:
+      labels:
+        app: semantic-router
+    spec:
+      containers:
+        - name: router
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - containerPort: {{ .Values.service.port }}
+              name: http
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+          securityContext: {{- toYaml .Values.securityContext | nindent 12 }}
+          env:
+            - name: ROUTER_LISTEN
+              value: "0.0.0.0:{{ .Values.service.port }}"
+            - name: ROUTER_CLASSIFIER
+              value: {{ .Values.router.classifier | quote }}
+            - name: ROUTER_CLASSIFIER_URL
+              value: {{ .Values.router.classifierUrl | quote }}
+          envFrom:
+            - secretRef:
+                name: {{ .Values.backendSecret }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/semantic-router
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: semantic-router-config

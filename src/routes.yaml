@@ -1,0 +1,55 @@
+# Label -> backend mapping for the semantic router.
+#
+# The client never chooses a model: the label decides, and this file is the
+# whole policy. `default` is the fallback for UNKNOWN and any label this file
+# does not name.
+#
+# Backend URLs and credentials are NEVER in this file. Each target names the
+# environment variables that carry them, and the router reads them at request
+# time. Any OpenAI-compatible endpoint works: vLLM, TGI, a gateway, a mock.
+
+default:
+  model: small-model
+  base_url_env: SMALL_BASE_URL
+  api_key_env: SMALL_API_KEY
+
+labels:
+  SIMPLE:
+    model: small-model          # a cost lane, not a fast lane
+    base_url_env: SMALL_BASE_URL
+    api_key_env: SMALL_API_KEY
+
+  MEDIUM:
+    model: general-model
+    base_url_env: GENERAL_BASE_URL
+    api_key_env: GENERAL_API_KEY
+
+  COMPLEX:
+    model: general-model        # complexity is not domain: strongest general model
+    base_url_env: GENERAL_BASE_URL
+    api_key_env: GENERAL_API_KEY
+
+  REASONING:
+    model: thinking-model       # slow on purpose; give clients a minutes-long timeout
+    base_url_env: THINKING_BASE_URL
+    api_key_env: THINKING_API_KEY
+
+  CODE:
+    model: coder-model          # structural, not semantic: code shape in the prompt
+    base_url_env: CODER_BASE_URL
+    api_key_env: CODER_API_KEY
+
+  VISION:
+    model: vision-model         # structural: an image part no text classifier can see
+    base_url_env: VISION_BASE_URL
+    api_key_env: VISION_API_KEY
+
+  LONG:
+    model: wide-context-model   # SIMPLE-shaped prompt past ~3.5k estimated tokens
+    base_url_env: WIDE_BASE_URL
+    api_key_env: WIDE_API_KEY
+
+  XLONG:
+    model: widest-context-model # past ~7k estimated tokens
+    base_url_env: WIDEST_BASE_URL
+    api_key_env: WIDEST_API_KEY

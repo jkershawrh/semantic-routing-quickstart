@@ -1,0 +1,24 @@
+{{- if .Values.testModelAccess.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: "{{ .Release.Name }}-model-access-test"
+  annotations:
+    "helm.sh/hook": test
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: probe
+          image: curlimages/curl:8.11.0
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              ROUTER=http://semantic-router:{{ .Values.service.port }}/v1/chat/completions
+              echo '{"model":"client-sent-name","messages":[{"role":"user","content":"What is the capital of Portugal?"}],"max_tokens":8}' > /tmp/body.json
+              curl -s --fail-with-body -X POST "$ROUTER" -H 'Content-Type: application/json' -d @/tmp/body.json
+              echo "routed OK"
+{{- end }}
