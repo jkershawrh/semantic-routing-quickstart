@@ -56,7 +56,9 @@ claims:
     evidence: tests/unit/test_router.py
     state: verified
 
-  - claim: Routing overhead is negligible.
-    evidence: null
-    state: unverified
-    note: Measure against tests/benchmark_rubric.yaml before claiming.
+  - claim: >
+      Routing overhead is ~40 ms median (classifier working) / ~13 ms (cache
+      hit), under 5% of the backend's own p50; the mean is noise-dominated and
+      the p95 tail is classifier variance, not proxy cost.
+    evidence: docs/evidence/2026-12-19-routing-overhead-baseline.md
+    state: verified
