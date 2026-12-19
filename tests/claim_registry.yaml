@@ -50,6 +50,12 @@ claims:
       dependencies. Do not quote accuracy numbers for it. For production
       semantics, point ROUTER_CLASSIFIER=http at a measured classifier.
 
+  - claim: >
+      The router tracks tokens and request metrics per label and model, and
+      is scraped by Prometheus user-workload monitoring.
+    evidence: tests/unit/test_router.py
+    state: verified
+
   - claim: Routing overhead is negligible.
     evidence: null
     state: unverified

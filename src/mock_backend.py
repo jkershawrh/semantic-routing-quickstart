@@ -43,11 +43,13 @@ class Handler(BaseHTTPRequestHandler):
             request = json.loads(raw)
         except json.JSONDecodeError:
             request = {}
-        # Echo the model back so the test can see which backend answered.
+        # Echo the model back so the test can see which backend answered,
+        # and report a deterministic usage so token accounting is testable.
         response = {
             "id": "mock",
             "model": request.get("model", "unknown"),
             "choices": [{"index": 0, "message": {"role": "assistant", "content": "mock answer"}}],
+            "usage": {"prompt_tokens": 7, "completion_tokens": 3},
         }
         payload = json.dumps(response).encode("utf-8")
         self.send_response(200)

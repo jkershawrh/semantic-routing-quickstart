@@ -127,3 +127,25 @@ def test_healthz_reports_labels(stack):
         body = json.loads(response.read())
     assert body["status"] == "ok"
     assert "SIMPLE" in body["labels"]
+
+
+def test_metrics_counts_routed_tokens(stack):
+    router_module, port = stack
+    wait_ready(port)
+    before = 3  # cases already sent by test_routes_by_label_and_rewrites_model
+    status, body, headers = post(
+        port,
+        {
+            "model": "client-sent-name",
+            "messages": [{"role": "user", "content": "What is the capital of France?"}],
+            "max_tokens": 8,
+        },
+    )
+    assert status == 200
+    with urllib.request.urlopen(f"http://127.0.0.1:{port}/metrics", timeout=5) as response:
+        metrics = response.read().decode()
+    # the mock reports usage.prompt_tokens=7 per request; at least one request
+    # must be counted for the SIMPLE lane, and token counters must be nonzero
+    assert 'label="SIMPLE",model="small-model"' in metrics
+    assert "semantic_router_tokens_prompt_total 0" not in metrics
+    assert "semantic_router_request_duration_seconds_count" in metrics

@@ -17,7 +17,10 @@ client ──POST /v1/chat/completions──▶ semantic-router ──▶ the ba
 
 The response carries `X-Router-Label` and `X-Router-Model`, so every routing
 decision is observable, and the `model` in the response body names the backend
-that actually answered.
+that actually answered. The router also **tracks its own traffic**: `/metrics`
+exports request counts per label and model, prompt/completion token totals
+parsed from the `usage` objects flowing through, error counts, and a request
+duration summary — scrape it with any Prometheus-compatible PodMonitor.
 
 This is the generalization of a pattern proven with seven models on a
 single-node OpenShift lab ([evidence trail][lab]). Four of the nine labels are

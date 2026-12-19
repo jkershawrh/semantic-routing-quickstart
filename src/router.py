@@ -41,6 +41,8 @@ import logging
 import os
 import re
 import sys
+import threading
+import time
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -306,6 +308,62 @@ log = logging.getLogger("semantic-router")
 LABELS = {}
 DEFAULT = {}
 
+# --- metrics -----------------------------------------------------------------
+# The router is in the request path, so it is the one place that sees every
+# request AND the `usage` object the backend returns. Token accounting lives
+# here rather than in a sidecar: the numbers are already flowing through.
+# Prometheus text format, no client library, one lock.
+
+_METRICS_LOCK = threading.Lock()
+_METRICS = {
+    "requests": {},  # (label, model) -> count
+    "tokens_prompt": 0,
+    "tokens_completion": 0,
+    "errors": 0,
+    "duration_count": 0,
+    "duration_sum": 0.0,
+}
+
+
+def record_request(label, model, duration, prompt_tokens=0, completion_tokens=0, error=False):
+    with _METRICS_LOCK:
+        key = (label or "UNKNOWN", model)
+        _METRICS["requests"][key] = _METRICS["requests"].get(key, 0) + 1
+        _METRICS["tokens_prompt"] += prompt_tokens
+        _METRICS["tokens_completion"] += completion_tokens
+        _METRICS["errors"] += 1 if error else 0
+        _METRICS["duration_count"] += 1
+        _METRICS["duration_sum"] += duration
+
+
+def render_metrics():
+    with _METRICS_LOCK:
+        lines = []
+        for (label, model), count in sorted(_METRICS["requests"].items()):
+            lines.append(
+                f'semantic_router_requests_total{{label="{label}",model="{model}"}} {count}'
+            )
+        lines.append(f'semantic_router_tokens_prompt_total {_METRICS["tokens_prompt"]}')
+        lines.append(f'semantic_router_tokens_completion_total {_METRICS["tokens_completion"]}')
+        lines.append(f'semantic_router_errors_total {_METRICS["errors"]}')
+        count = _METRICS["duration_count"]
+        total = _METRICS["duration_sum"]
+        # histogram: since we only keep sum/count, emit a summary instead
+        lines.append(f'semantic_router_request_duration_seconds_sum {total:.6f}')
+        lines.append(f'semantic_router_request_duration_seconds_count {count}')
+        return "\n".join(lines) + "\n"
+
+
+def usage_of(response_bytes):
+    """Extract prompt/completion tokens from a completion response, if present."""
+    try:
+        usage = json.loads(response_bytes).get("usage") or {}
+        prompt = usage.get("prompt_tokens") or 0
+        completion = usage.get("completion_tokens") or 0
+        return int(prompt), int(completion)
+    except Exception:  # noqa: BLE001 - metrics must never break routing
+        return 0, 0
+
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
@@ -327,6 +385,14 @@ class Handler(BaseHTTPRequestHandler):
                 "labels": sorted(LABELS) or ["default-only"],
             }).encode("utf-8")
             self._respond(200, raw)
+            return
+        if self.path.rstrip("/") == "/metrics":
+            raw = render_metrics().encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain; version=0.0.4")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
             return
         self._respond(404, b'{"error": "not found"}')
 
@@ -352,18 +418,26 @@ class Handler(BaseHTTPRequestHandler):
             label, target = None, DEFAULT
             detail = {"rule": "unparseable body"}
 
+        started = time.monotonic()
         try:
             status, _, response = forward(target, body or {}, self.path)
         except ValueError as error:
             log.warning("backend not configured: %s", error)
+            record_request(label, target["model"], time.monotonic() - started, error=True)
             self._respond(503, json.dumps({"error": str(error)}).encode("utf-8"))
             return
         except Exception as error:  # noqa: BLE001 - never crash the proxy
             log.exception("forward failed")
+            record_request(label, target.get("model", "unknown"), time.monotonic() - started, error=True)
             self._respond(502, json.dumps({"error": f"upstream failure: {type(error).__name__}"}).encode("utf-8"))
             return
+        duration = time.monotonic() - started
+        prompt_tokens, completion_tokens = usage_of(response)
+        record_request(label, target["model"], duration, prompt_tokens, completion_tokens)
         log.info(
-            "routed label=%s model=%s rule=%s", label, target["model"], detail.get("rule")
+            "routed label=%s model=%s rule=%s ptok=%d ctok=%d t=%.3fs",
+            label, target["model"], detail.get("rule"),
+            prompt_tokens, completion_tokens, duration,
         )
         self._respond(
             status,

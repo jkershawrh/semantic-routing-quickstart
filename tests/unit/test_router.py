@@ -241,7 +241,48 @@ def test_forward_with_malformed_target_raises():
         router.forward({"model": "m"}, {}, "/x")
 
 
-# --- heuristic honesty -----------------------------------------------------------
+# --- metrics --------------------------------------------------------------------
+
+def test_usage_of_extracts_tokens():
+    body = json.dumps({"usage": {"prompt_tokens": 12, "completion_tokens": 4}}).encode()
+    assert router.usage_of(body) == (12, 4)
+
+
+def test_usage_of_tolerates_missing_or_garbage():
+    assert router.usage_of(b"{}") == (0, 0)
+    assert router.usage_of(b"not json") == (0, 0)
+    assert router.usage_of(json.dumps({"usage": None}).encode()) == (0, 0)
+
+
+def test_record_and_render_metrics():
+    router._METRICS.update(
+        {"requests": {}, "tokens_prompt": 0, "tokens_completion": 0,
+         "errors": 0, "duration_count": 0, "duration_sum": 0.0}
+    )
+    router.record_request("SIMPLE", "small-model", 0.25, 10, 5)
+    router.record_request("SIMPLE", "small-model", 0.5, 1, 1, error=True)
+    text = router.render_metrics()
+    assert 'label="SIMPLE",model="small-model"} 2' in text
+    assert "semantic_router_tokens_prompt_total 11" in text
+    assert "semantic_router_tokens_completion_total 6" in text
+    assert "semantic_router_errors_total 1" in text
+    assert "semantic_router_request_duration_seconds_count 2" in text
+
+
+def test_metrics_render_is_thread_safe():
+    import threading
+    router._METRICS.update(
+        {"requests": {}, "tokens_prompt": 0, "tokens_completion": 0,
+         "errors": 0, "duration_count": 0, "duration_sum": 0.0}
+    )
+    def hammer():
+        for _ in range(200):
+            router.record_request("SIMPLE", "small-model", 0.001, 1, 1)
+    threads = [threading.Thread(target=hammer) for _ in range(8)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert "semantic_router_tokens_prompt_total 1600" in router.render_metrics()
+
 
 def test_heuristic_covers_the_four_semantic_labels():
     assert router.heuristic_label("What is 2+2?") == "SIMPLE"
