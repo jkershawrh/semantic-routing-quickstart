@@ -35,6 +35,13 @@ claims:
     evidence: https://github.com/jkershawrh/praxis-lab (spike/semantic-routing/)
     state: verified-upstream
 
+  - claim: >
+      The http-classifier mode works against a real measured classifier
+      (llm-d-sc `complexity` via a shim), with structural gates firing before
+      the classifier call.
+    evidence: docs/evidence/2026-12-19-live-classifier-validation.md
+    state: verified
+
   - claim: The heuristic classifier is accurate.
     evidence: null
     state: unverified
