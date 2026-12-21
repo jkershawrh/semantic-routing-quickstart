@@ -1,4 +1,5 @@
 # Route AI requests by content with semantic-aware routing
+> ✅ Published on [docs.redhat.com/learn/ai-quickstarts](https://www.docs.redhat.com/learn/ai-quickstarts) — part of the **Red Hat AI Quickstart** catalog. Source: `rhpds/showroom` via `ai-quickstart-pub`.
 
 Route every AI request to the right model on Red Hat OpenShift — chat, code, and vision sorted by content, no app code changes.
 
